@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Calendar, BookOpen, Plus, Home, TrendingUp } from 'lucide-react';
+import React, { useState, memo, useEffect } from 'react';
 
-// Spaced repetition algorithm - calculates next review date
+// Spaced repetition algorithm
 const calculateNextReview = (ease, interval) => {
   const now = new Date();
   now.setDate(now.getDate() + interval);
@@ -16,39 +15,469 @@ const initialFlashcards = [
   { id: 5, french: "Comment allez-vous?", english: "How are you?", ease: 2.5, interval: 3, nextReview: new Date().toISOString().split('T')[0] },
 ];
 
+const NewJournalForm = memo(function NewJournalForm({ currentJournal, setCurrentJournal, saveJournal, cancel }) {
+  return (
+    <table width="100%" border="2" cellPadding="10" style={{backgroundColor: '#FFFFCC', borderColor: '#0000FF'}}>
+      <tr>
+        <td>
+          <font face="Comic Sans MS" size="4" color="#FF00FF"><b>✎ New Journal Entry ✎</b></font>
+          <br/><br/>
+          <textarea
+            value={currentJournal}
+            onChange={(e) => setCurrentJournal(e.target.value)}
+            placeholder="Écrivez en français..."
+            rows="6"
+            cols="50"
+            style={{width: '100%', fontFamily: 'Courier New', border: '2px solid #0000FF'}}
+            spellCheck="false"
+          />
+          <br/><br/>
+          <button onClick={saveJournal} style={{padding: '8px 20px', backgroundColor: '#00FF00', border: '3px outset', fontFamily: 'Arial Black', cursor: 'pointer', marginRight: '10px'}}>
+            💾 SAVE
+          </button>
+          <button onClick={cancel} style={{padding: '8px 20px', backgroundColor: '#FF6666', border: '3px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
+            ✖ CANCEL
+          </button>
+        </td>
+      </tr>
+    </table>
+  );
+});
+
+function NavBar({ currentPage, setCurrentPage }) {
+  return (
+    <center>
+      <table border="2" cellPadding="5" style={{backgroundColor: '#CCCCFF', marginTop: '20px'}}>
+        <tr>
+          <td align="center" style={{cursor: 'pointer', backgroundColor: currentPage === 'home' ? '#FFFF00' : '#CCCCFF'}} onClick={() => setCurrentPage('home')}>
+            <font face="Arial Black" size="2">🏠 HOME</font>
+          </td>
+          <td align="center" style={{cursor: 'pointer', backgroundColor: currentPage === 'flashcards' ? '#FFFF00' : '#CCCCFF'}} onClick={() => setCurrentPage('flashcards')}>
+            <font face="Arial Black" size="2">📚 FLASHCARDS</font>
+          </td>
+          <td align="center" style={{cursor: 'pointer', backgroundColor: currentPage === 'journals' ? '#FFFF00' : '#CCCCFF'}} onClick={() => setCurrentPage('journals')}>
+            <font face="Arial Black" size="2">📝 JOURNALS</font>
+          </td>
+          <td align="center" style={{cursor: 'pointer', backgroundColor: currentPage === 'calendar' ? '#FFFF00' : '#CCCCFF'}} onClick={() => setCurrentPage('calendar')}>
+            <font face="Arial Black" size="2">📅 CALENDAR</font>
+          </td>
+        </tr>
+      </table>
+    </center>
+  );
+}
+
+function HomePage({ getDueFlashcards, getStreak, setIsNewJournal, setCurrentPage }) {
+  const dueCards = getDueFlashcards();
+  const streak = getStreak();
+  
+  return (
+    <div>
+      <center>
+        <font face="Comic Sans MS" size="7" color="#FF0000">
+          <marquee behavior="alternate">✿ Bonjour! ✿</marquee>
+        </font>
+        <br/>
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Ctext x='50' y='50' font-size='60' text-anchor='middle' dominant-baseline='middle'%3E🇫🇷%3C/text%3E%3C/svg%3E" alt="French Flag"/>
+        <br/><br/>
+        
+        <table border="3" cellPadding="15" width="400" style={{backgroundColor: '#FF66FF'}}>
+          <tr>
+            <td align="center">
+              <font face="Impact" size="6" color="#FFFF00">
+                🔥 {streak} DAY{streak !== 1 ? 'S' : ''} STREAK! 🔥
+              </font>
+            </td>
+          </tr>
+        </table>
+        
+        <br/><br/>
+        
+        <table border="2" cellPadding="10" width="400" style={{backgroundColor: '#66CCFF'}}>
+          <tr>
+            <td>
+              <font face="Arial" size="4"><b>Flashcards Due Today:</b></font>
+              <br/>
+              <font face="Arial Black" size="6" color="#FF0000">{dueCards.length}</font>
+              <br/><br/>
+              <button onClick={() => setCurrentPage('flashcards')} style={{padding: '10px 30px', backgroundColor: '#00FF00', border: '4px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
+                ➤ REVIEW NOW!
+              </button>
+            </td>
+          </tr>
+        </table>
+        
+        <br/>
+        
+        <table border="2" cellPadding="10" width="400" style={{backgroundColor: '#FFCC66'}}>
+          <tr>
+            <td>
+              <font face="Arial" size="4"><b>Quick Journal Entry</b></font>
+              <br/><br/>
+              <button onClick={() => {
+                setIsNewJournal(true);
+                setCurrentPage('journals');
+              }} style={{padding: '10px 30px', backgroundColor: '#FF00FF', color: '#FFFFFF', border: '4px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
+                ✚ NEW JOURNAL
+              </button>
+            </td>
+          </tr>
+        </table>
+      </center>
+    </div>
+  );
+}
+
+function FlashcardsPage({ getDueFlashcards, flippedCards, handleCardFlip, handleCardReview, addFlashcard }) {
+  const dueCards = getDueFlashcards();
+  const [currentCardIndex, setCurrentCardIndex] = useState(0);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newFrench, setNewFrench] = useState('');
+  const [newEnglish, setNewEnglish] = useState('');
+  
+  const currentCard = dueCards[currentCardIndex];
+
+  const handleReview = (quality) => {
+    handleCardReview(currentCard.id, quality);
+    // Move to next card or stay if this was the last one
+    if (currentCardIndex >= dueCards.length - 1) {
+      setCurrentCardIndex(0); // Reset to start
+    }
+    // Don't increment - the card will be removed from dueCards after review
+  };
+
+  const handleAddCard = () => {
+    if (newFrench.trim() && newEnglish.trim()) {
+      addFlashcard(newFrench, newEnglish);
+      setNewFrench('');
+      setNewEnglish('');
+      setShowAddForm(false);
+    }
+  };
+
+  return (
+    <div>
+      <center>
+        <font face="Impact" size="6" color="#0000FF">
+          ★ FLASHCARDS OF THE DAY ★
+        </font>
+        <br/><br/>
+        
+        <button onClick={() => setShowAddForm(!showAddForm)} style={{padding: '8px 20px', backgroundColor: '#00FFFF', border: '3px outset', fontFamily: 'Arial Black', cursor: 'pointer', marginBottom: '20px'}}>
+          {showAddForm ? '✖ CANCEL' : '✚ ADD NEW CARD'}
+        </button>
+        
+        {showAddForm && (
+          <div>
+            <table border="2" cellPadding="10" width="500" style={{backgroundColor: '#FFFFCC', marginBottom: '20px'}}>
+              <tr>
+                <td>
+                  <font face="Arial Black" size="3">ADD NEW FLASHCARD</font>
+                  <br/><br/>
+                  <font face="Arial" size="2">French:</font><br/>
+                  <input 
+                    type="text" 
+                    value={newFrench}
+                    onChange={(e) => setNewFrench(e.target.value)}
+                    style={{width: '90%', padding: '5px', border: '2px solid #0000FF', fontFamily: 'Arial', fontSize: '14px'}}
+                  />
+                  <br/><br/>
+                  <font face="Arial" size="2">English:</font><br/>
+                  <input 
+                    type="text" 
+                    value={newEnglish}
+                    onChange={(e) => setNewEnglish(e.target.value)}
+                    style={{width: '90%', padding: '5px', border: '2px solid #0000FF', fontFamily: 'Arial', fontSize: '14px'}}
+                  />
+                  <br/><br/>
+                  <button onClick={handleAddCard} style={{padding: '8px 20px', backgroundColor: '#00FF00', border: '3px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
+                    💾 SAVE CARD
+                  </button>
+                </td>
+              </tr>
+            </table>
+          </div>
+        )}
+        
+        {dueCards.length === 0 ? (
+          <table border="3" cellPadding="20" style={{backgroundColor: '#00FF00'}}>
+            <tr>
+              <td>
+                <font face="Comic Sans MS" size="5" color="#FF00FF">
+                  🎉 ALL DONE FOR TODAY! 🎉
+                </font>
+              </td>
+            </tr>
+          </table>
+        ) : currentCard ? (
+          <div>
+            <font face="Arial Black" size="3">
+              Card {currentCardIndex + 1} of {dueCards.length}
+            </font>
+            <br/><br/>
+            <table border="3" cellPadding="15" width="500" style={{backgroundColor: '#FFCCFF'}}>
+              <tr>
+                <td align="center" onClick={() => handleCardFlip(currentCard.id)} style={{cursor: 'pointer', minHeight: '150px'}}>
+                  {!flippedCards.has(currentCard.id) ? (
+                    <div>
+                      <font face="Arial" size="2" color="#666666">FRENCH:</font>
+                      <br/>
+                      <font face="Courier New" size="6" color="#000000"><b>{currentCard.french}</b></font>
+                      <br/><br/>
+                      <font face="Arial" size="2" color="#FF0000"><i>(click to reveal)</i></font>
+                    </div>
+                  ) : (
+                    <div>
+                      <font face="Arial" size="2" color="#666666">ENGLISH:</font>
+                      <br/>
+                      <font face="Courier New" size="6" color="#0000FF"><b>{currentCard.english}</b></font>
+                    </div>
+                  )}
+                </td>
+              </tr>
+              {flippedCards.has(currentCard.id) && (
+                <tr>
+                  <td align="center">
+                    <button onClick={() => handleReview('hard')} style={{padding: '8px 15px', backgroundColor: '#FF0000', color: '#FFFFFF', border: '3px outset', fontFamily: 'Arial', cursor: 'pointer', margin: '5px'}}>
+                      HARD
+                    </button>
+                    <button onClick={() => handleReview('good')} style={{padding: '8px 15px', backgroundColor: '#FFFF00', border: '3px outset', fontFamily: 'Arial', cursor: 'pointer', margin: '5px'}}>
+                      GOOD
+                    </button>
+                    <button onClick={() => handleReview('easy')} style={{padding: '8px 15px', backgroundColor: '#00FF00', border: '3px outset', fontFamily: 'Arial', cursor: 'pointer', margin: '5px'}}>
+                      EASY
+                    </button>
+                  </td>
+                </tr>
+              )}
+            </table>
+          </div>
+        ) : null}
+      </center>
+    </div>
+  );
+}
+
+function JournalsPage({ isNewJournal, setIsNewJournal, currentJournal, setCurrentJournal, saveJournal, journals }) {
+  return (
+    <div>
+      <center>
+        <font face="Impact" size="6" color="#FF00FF">
+          ✎ MY JOURNAL ENTRIES ✎
+        </font>
+        <br/><br/>
+        <button onClick={() => setIsNewJournal(true)} style={{padding: '10px 20px', backgroundColor: '#00FFFF', border: '4px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
+          ✚ NEW JOURNAL
+        </button>
+        <br/><br/>
+      </center>
+
+      {isNewJournal && (
+        <center>
+          <NewJournalForm
+            currentJournal={currentJournal}
+            setCurrentJournal={setCurrentJournal}
+            saveJournal={saveJournal}
+            cancel={() => {
+              setIsNewJournal(false);
+              setCurrentJournal('');
+            }}
+          />
+          <br/>
+        </center>
+      )}
+
+      <center>
+        {journals.map(journal => (
+          <table key={journal.id} border="2" cellPadding="10" width="500" style={{backgroundColor: '#CCFFCC', marginBottom: '15px'}}>
+            <tr>
+              <td>
+                <font face="Courier New" size="2" color="#666666">
+                  <b>📅 {journal.date}</b>
+                </font>
+                <hr style={{border: '1px dashed #000000'}}/>
+                <font face="Arial" size="3">
+                  {journal.content}
+                </font>
+              </td>
+            </tr>
+          </table>
+        ))}
+      </center>
+    </div>
+  );
+}
+
+function CalendarPage({ getStreak, journals }) {
+  const streak = getStreak();
+  const journalDates = new Set(journals.map(j => j.date));
+  const days = [];
+
+  for (let i = 34; i >= 0; i--) {
+    const date = new Date();
+    date.setDate(date.getDate() - i);
+    const dateStr = date.toISOString().split('T')[0];
+    days.push({
+      date: dateStr,
+      hasEntry: journalDates.has(dateStr),
+      day: date.getDate(),
+      month: date.toLocaleDateString('en', { month: 'short' })
+    });
+  }
+
+  return (
+    <div>
+      <center>
+        <font face="Impact" size="6" color="#FF6600">
+          ★ YOUR STREAK CALENDAR ★
+        </font>
+        <br/><br/>
+        
+        <table border="5" cellPadding="20" style={{backgroundColor: '#FF0000'}}>
+          <tr>
+            <td align="center">
+              <font face="Arial Black" size="2" color="#FFFFFF">CURRENT STREAK</font>
+              <br/>
+              <font face="Impact" size="7" color="#FFFF00">{streak}</font>
+              <br/>
+              <font face="Arial Black" size="2" color="#FFFFFF">DAYS IN A ROW! 🔥</font>
+            </td>
+          </tr>
+        </table>
+        
+        <br/><br/>
+        
+        <table border="3" cellPadding="10" style={{backgroundColor: '#FFFFFF'}}>
+          <tr>
+            <td>
+              <font face="Arial Black" size="3">📅 LAST 35 DAYS</font>
+              <br/><br/>
+              <table cellPadding="5" cellSpacing="5">
+                <tr>
+                  {days.slice(0, 7).map((day, i) => (
+                    <td key={i} align="center" style={{
+                      width: '40px',
+                      height: '40px',
+                      border: '2px solid #000000',
+                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
+                      fontFamily: 'Arial Black',
+                      fontSize: '14px'
+                    }}>
+                      {day.day}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  {days.slice(7, 14).map((day, i) => (
+                    <td key={i} align="center" style={{
+                      width: '40px',
+                      height: '40px',
+                      border: '2px solid #000000',
+                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
+                      fontFamily: 'Arial Black',
+                      fontSize: '14px'
+                    }}>
+                      {day.day}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  {days.slice(14, 21).map((day, i) => (
+                    <td key={i} align="center" style={{
+                      width: '40px',
+                      height: '40px',
+                      border: '2px solid #000000',
+                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
+                      fontFamily: 'Arial Black',
+                      fontSize: '14px'
+                    }}>
+                      {day.day}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  {days.slice(21, 28).map((day, i) => (
+                    <td key={i} align="center" style={{
+                      width: '40px',
+                      height: '40px',
+                      border: '2px solid #000000',
+                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
+                      fontFamily: 'Arial Black',
+                      fontSize: '14px'
+                    }}>
+                      {day.day}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  {days.slice(28, 35).map((day, i) => (
+                    <td key={i} align="center" style={{
+                      width: '40px',
+                      height: '40px',
+                      border: '2px solid #000000',
+                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
+                      fontFamily: 'Arial Black',
+                      fontSize: '14px'
+                    }}>
+                      {day.day}
+                    </td>
+                  ))}
+                </tr>
+              </table>
+              <br/>
+              <table>
+                <tr>
+                  <td style={{width: '20px', height: '20px', backgroundColor: '#00FF00', border: '2px solid #000000'}}></td>
+                  <td><font face="Arial" size="2"> = Journal Entry</font></td>
+                  <td style={{width: '20px'}}></td>
+                  <td style={{width: '20px', height: '20px', backgroundColor: '#CCCCCC', border: '2px solid #000000'}}></td>
+                  <td><font face="Arial" size="2"> = No Entry</font></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </center>
+    </div>
+  );
+}
+
 export default function FrenchLearningApp() {
   const [currentPage, setCurrentPage] = useState('home');
-  const [flashcards, setFlashcards] = useState(initialFlashcards);
-  const [journals, setJournals] = useState([
-    { id: 1, date: '2025-10-03', content: 'Aujourd\'hui, j\'ai appris des nouveaux mots. C\'était intéressant!' },
-    { id: 2, date: '2025-10-04', content: 'Je pratique le français chaque jour. C\'est difficile mais amusant.' },
-  ]);
+  const [flashcards, setFlashcards] = useState(() => {
+    const saved = localStorage.getItem('flashcards');
+    return saved ? JSON.parse(saved) : initialFlashcards;
+  });
+  const [journals, setJournals] = useState(() => {
+    const saved = localStorage.getItem('journals');
+    return saved ? JSON.parse(saved) : [
+      { id: 1, date: '2025-10-03', content: "Aujourd'hui, j'ai appris des nouveaux mots. C'était intéressant!" },
+      { id: 2, date: '2025-10-04', content: "Je pratique le français chaque jour. C'est difficile mais amusant." },
+    ];
+  });
   const [flippedCards, setFlippedCards] = useState(new Set());
   const [currentJournal, setCurrentJournal] = useState('');
   const [isNewJournal, setIsNewJournal] = useState(false);
-  const [journalKey, setJournalKey] = useState(0);
-
   const today = new Date().toISOString().split('T')[0];
-  
-  const getDueFlashcards = () => {
-    return flashcards.filter(card => card.nextReview <= today);
-  };
 
+  useEffect(() => {
+    localStorage.setItem('flashcards', JSON.stringify(flashcards));
+  }, [flashcards]);
+
+  useEffect(() => {
+    localStorage.setItem('journals', JSON.stringify(journals));
+  }, [journals]);
+
+  const getDueFlashcards = () => flashcards.filter(c => c.nextReview <= today);
   const getStreak = () => {
-    if (journals.length === 0) return 0;
+    if (!journals.length) return 0;
     const sortedDates = [...new Set(journals.map(j => j.date))].sort().reverse();
     let streak = 0;
     let checkDate = new Date(today);
-    
-    for (let date of sortedDates) {
-      const journalDate = new Date(date);
-      const diffDays = Math.floor((checkDate - journalDate) / (1000 * 60 * 60 * 24));
-      
-      if (diffDays === streak) {
-        streak++;
-      } else if (diffDays > streak) {
-        break;
-      }
+    for (let d of sortedDates) {
+      const diff = Math.floor((checkDate - new Date(d)) / (1000 * 60 * 60 * 24));
+      if (diff === streak) streak++;
+      else if (diff > streak) break;
     }
     return streak;
   };
@@ -56,55 +485,48 @@ export default function FrenchLearningApp() {
   const handleCardFlip = (id) => {
     setFlippedCards(prev => {
       const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
-      } else {
-        newSet.add(id);
-      }
+      newSet.has(id) ? newSet.delete(id) : newSet.add(id);
       return newSet;
     });
   };
 
   const handleCardReview = (id, quality) => {
     setFlashcards(prev => prev.map(card => {
-      if (card.id === id) {
-        let newEase = card.ease;
-        let newInterval = card.interval;
-        
-        if (quality === 'hard') {
-          newEase = Math.max(1.3, card.ease - 0.2);
-          newInterval = Math.max(1, Math.floor(card.interval * 0.5));
-        } else if (quality === 'good') {
-          newInterval = Math.ceil(card.interval * card.ease);
-        } else if (quality === 'easy') {
-          newEase = card.ease + 0.15;
-          newInterval = Math.ceil(card.interval * card.ease * 1.3);
-        }
-        
-        return {
-          ...card,
-          ease: newEase,
-          interval: newInterval,
-          nextReview: calculateNextReview(newEase, newInterval)
-        };
+      if (card.id !== id) return card;
+      let { ease, interval } = card;
+      if (quality === 'hard') {
+        ease = Math.max(1.3, ease - 0.2);
+        interval = Math.max(1, Math.floor(interval * 0.5));
+      } else if (quality === 'good') {
+        interval = Math.ceil(interval * ease);
+      } else if (quality === 'easy') {
+        ease += 0.15;
+        interval = Math.ceil(interval * ease * 1.3);
       }
-      return card;
+      return { ...card, ease, interval, nextReview: calculateNextReview(ease, interval) };
     }));
-    
     setFlippedCards(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(id);
-      return newSet;
+      const s = new Set(prev);
+      s.delete(id);
+      return s;
     });
+  };
+
+  const addFlashcard = (french, english) => {
+    const newCard = {
+      id: Date.now(),
+      french,
+      english,
+      ease: 2.5,
+      interval: 1,
+      nextReview: today
+    };
+    setFlashcards(prev => [...prev, newCard]);
   };
 
   const saveJournal = () => {
     if (currentJournal.trim()) {
-      const newJournal = {
-        id: Date.now(),
-        date: today,
-        content: currentJournal
-      };
+      const newJournal = { id: Date.now(), date: today, content: currentJournal };
       setJournals(prev => [newJournal, ...prev]);
       setCurrentJournal('');
       setIsNewJournal(false);
@@ -112,271 +534,51 @@ export default function FrenchLearningApp() {
     }
   };
 
-  const NavBar = () => (
-    <div className="flex justify-around border-t border-gray-200 bg-white p-4">
-      <button onClick={() => setCurrentPage('home')} className={`flex flex-col items-center gap-1 ${currentPage === 'home' ? 'text-blue-600' : 'text-gray-600'}`}>
-        <Home size={24} />
-        <span className="text-xs">Home</span>
-      </button>
-      <button onClick={() => setCurrentPage('flashcards')} className={`flex flex-col items-center gap-1 ${currentPage === 'flashcards' ? 'text-blue-600' : 'text-gray-600'}`}>
-        <BookOpen size={24} />
-        <span className="text-xs">Flashcards</span>
-      </button>
-      <button onClick={() => setCurrentPage('journals')} className={`flex flex-col items-center gap-1 ${currentPage === 'journals' ? 'text-blue-600' : 'text-gray-600'}`}>
-        <TrendingUp size={24} />
-        <span className="text-xs">Journals</span>
-      </button>
-      <button onClick={() => setCurrentPage('calendar')} className={`flex flex-col items-center gap-1 ${currentPage === 'calendar' ? 'text-blue-600' : 'text-gray-600'}`}>
-        <Calendar size={24} />
-        <span className="text-xs">Calendar</span>
-      </button>
-    </div>
-  );
-
-  const HomePage = () => {
-    const dueCards = getDueFlashcards();
-    const streak = getStreak();
-    
-    return (
-      <div className="p-6 space-y-6">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Bonjour! 🇫🇷</h1>
-          <p className="text-gray-600">Keep up your French learning journey</p>
-        </div>
-
-        <div className="bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm opacity-90">Current Streak</p>
-              <p className="text-4xl font-bold">{streak} days 🔥</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="bg-white rounded-lg shadow p-4 border border-gray-200">
-            <h3 className="font-semibold text-lg mb-2">Flashcards Due Today</h3>
-            <p className="text-3xl font-bold text-blue-600">{dueCards.length}</p>
-            <button 
-              onClick={() => setCurrentPage('flashcards')}
-              className="mt-3 w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700"
-            >
-              Review Now
-            </button>
-          </div>
-
-          <div className="bg-white rounded-lg shadow p-4 border border-gray-200">
-            <h3 className="font-semibold text-lg mb-2">Quick Journal</h3>
-            <p className="text-sm text-gray-600 mb-3">Write in French to practice</p>
-            <button 
-              onClick={() => {
-                setIsNewJournal(true);
-                setCurrentPage('journals');
-              }}
-              className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"
-            >
-              <Plus size={20} />
-              New Journal Entry
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const FlashcardsPage = () => {
-    const dueCards = getDueFlashcards();
-    
-    return (
-      <div className="p-6 space-y-4">
-        <h2 className="text-2xl font-bold text-gray-800">Flashcards of the Day</h2>
-        <p className="text-gray-600">{dueCards.length} cards to review</p>
-        
-        {dueCards.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-xl text-gray-600">All done for today! 🎉</p>
-            <p className="text-gray-500 mt-2">Come back tomorrow for more practice</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {dueCards.map(card => (
-              <div key={card.id} className="bg-white rounded-lg shadow-lg p-6 border border-gray-200">
-                <div 
-                  onClick={() => handleCardFlip(card.id)}
-                  className="cursor-pointer min-h-32 flex items-center justify-center"
-                >
-                  {!flippedCards.has(card.id) ? (
-                    <div className="text-center">
-                      <p className="text-sm text-gray-500 mb-2">French</p>
-                      <p className="text-2xl font-bold text-gray-800">{card.french}</p>
-                      <p className="text-sm text-gray-400 mt-4">Tap to reveal</p>
-                    </div>
-                  ) : (
-                    <div className="text-center">
-                      <p className="text-sm text-gray-500 mb-2">English</p>
-                      <p className="text-2xl font-bold text-blue-600">{card.english}</p>
-                    </div>
-                  )}
-                </div>
-                
-                {flippedCards.has(card.id) && (
-                  <div className="mt-4 flex gap-2">
-                    <button
-                      onClick={() => handleCardReview(card.id, 'hard')}
-                      className="flex-1 bg-red-500 text-white py-2 rounded hover:bg-red-600"
-                    >
-                      Hard
-                    </button>
-                    <button
-                      onClick={() => handleCardReview(card.id, 'good')}
-                      className="flex-1 bg-yellow-500 text-white py-2 rounded hover:bg-yellow-600"
-                    >
-                      Good
-                    </button>
-                    <button
-                      onClick={() => handleCardReview(card.id, 'easy')}
-                      className="flex-1 bg-green-500 text-white py-2 rounded hover:bg-green-600"
-                    >
-                      Easy
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const JournalsPage = () => {
-    return (
-      <div className="p-6 space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-2xl font-bold text-gray-800">Journal Entries</h2>
-          <button
-            onClick={() => setIsNewJournal(true)}
-            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center gap-2"
-          >
-            <Plus size={20} />
-            New
-          </button>
-        </div>
-
-        {isNewJournal && (
-          <div className="bg-white rounded-lg shadow-lg p-4 border border-gray-200">
-            <h3 className="font-semibold mb-3">New Journal Entry</h3>
-            <textarea
-              value={currentJournal}
-              onChange={(e) => setCurrentJournal(e.target.value)}
-              placeholder="Écrivez en français..."
-              className="w-full border border-gray-300 rounded-lg p-3 h-32 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              spellCheck="false"
-            />
-            <div className="flex gap-2 mt-3">
-              <button
-                onClick={saveJournal}
-                className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700"
-              >
-                Save
-              </button>
-              <button
-                onClick={() => {
-                  setIsNewJournal(false);
-                  setCurrentJournal('');
-                }}
-                className="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-3">
-          {journals.map(journal => (
-            <div key={journal.id} className="bg-white rounded-lg shadow p-4 border border-gray-200">
-              <p className="text-sm text-gray-500 mb-2">{journal.date}</p>
-              <p className="text-gray-800">{journal.content}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-  const CalendarPage = () => {
-    const streak = getStreak();
-    const journalDates = new Set(journals.map(j => j.date));
-    
-    // Generate last 35 days for calendar view
-    const days = [];
-    for (let i = 34; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      const dateStr = date.toISOString().split('T')[0];
-      days.push({
-        date: dateStr,
-        hasEntry: journalDates.has(dateStr),
-        day: date.getDate(),
-        month: date.toLocaleDateString('en', { month: 'short' })
-      });
-    }
-    
-    return (
-      <div className="p-6 space-y-6">
-        <h2 className="text-2xl font-bold text-gray-800">Your Streak Calendar</h2>
-        
-        <div className="bg-gradient-to-r from-orange-500 to-red-600 rounded-lg p-6 text-white text-center">
-          <p className="text-sm opacity-90">Current Streak</p>
-          <p className="text-5xl font-bold">{streak}</p>
-          <p className="text-sm opacity-90">days in a row! 🔥</p>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4 border border-gray-200">
-          <h3 className="font-semibold mb-4">Last 35 Days</h3>
-          <div className="grid grid-cols-7 gap-2">
-            {days.map((day, idx) => (
-              <div key={idx} className="text-center">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-sm ${
-                  day.hasEntry 
-                    ? 'bg-green-500 text-white font-bold' 
-                    : 'bg-gray-100 text-gray-400'
-                }`}>
-                  {day.day}
-                </div>
-                {idx % 7 === 0 && (
-                  <p className="text-xs text-gray-400 mt-1">{day.month}</p>
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 flex items-center gap-4 text-sm text-gray-600">
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-green-500 rounded"></div>
-              <span>Journal entry</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-gray-100 rounded"></div>
-              <span>No entry</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   return (
-    <div className="max-w-md mx-auto bg-gray-50 min-h-screen flex flex-col">
-      <div className="flex-1 overflow-auto pb-20">
-        {currentPage === 'home' && <HomePage />}
-        {currentPage === 'flashcards' && <FlashcardsPage />}
-        {currentPage === 'journals' && <JournalsPage />}
-        {currentPage === 'calendar' && <CalendarPage />}
-      </div>
-      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto">
-        <NavBar />
-      </div>
+    <div style={{backgroundColor: '#FFCCFF', minHeight: '100vh', padding: '20px', fontFamily: 'Arial'}}>
+      <center>
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='20'%3E%3Crect width='100%25' height='20' fill='%23FF00FF'/%3E%3C/svg%3E" alt="line" width="100%" height="20"/>
+      </center>
+      
+      {currentPage === 'home' && (
+        <HomePage
+          getDueFlashcards={getDueFlashcards}
+          getStreak={getStreak}
+          setIsNewJournal={setIsNewJournal}
+          setCurrentPage={setCurrentPage}
+        />
+      )}
+      {currentPage === 'flashcards' && (
+        <FlashcardsPage
+          getDueFlashcards={getDueFlashcards}
+          flippedCards={flippedCards}
+          handleCardFlip={handleCardFlip}
+          handleCardReview={handleCardReview}
+        />
+      )}
+      {currentPage === 'journals' && (
+        <JournalsPage
+          isNewJournal={isNewJournal}
+          setIsNewJournal={setIsNewJournal}
+          currentJournal={currentJournal}
+          setCurrentJournal={setCurrentJournal}
+          saveJournal={saveJournal}
+          journals={journals}
+        />
+      )}
+      {currentPage === 'calendar' && (
+        <CalendarPage getStreak={getStreak} journals={journals} />
+      )}
+      
+      <br/><br/>
+      <NavBar currentPage={currentPage} setCurrentPage={setCurrentPage} />
+      
+      <br/>
+      <center>
+        <font face="Comic Sans MS" size="2" color="#0000FF">
+          <marquee>⭐ Keep learning French! ⭐ Vous êtes incroyable! ⭐</marquee>
+        </font>
+      </center>
     </div>
   );
 }
