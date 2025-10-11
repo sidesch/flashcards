@@ -15,135 +15,144 @@ const initialFlashcards = [
   { id: 5, french: "Comment allez-vous?", english: "How are you?", ease: 2.5, interval: 3, nextReview: new Date().toISOString().split('T')[0] },
 ];
 
-const NewJournalForm = memo(function NewJournalForm({ currentJournal, setCurrentJournal, saveJournal, cancel }) {
-  return (
-    <table width="100%" border="2" cellPadding="10" style={{backgroundColor: '#FFFFCC', borderColor: '#0000FF'}}>
-      <tr>
-        <td>
-          <font face="Comic Sans MS" size="4" color="#FF00FF"><b>✎ New Journal Entry ✎</b></font>
-          <br/><br/>
-          <textarea
-            value={currentJournal}
-            onChange={(e) => setCurrentJournal(e.target.value)}
-            placeholder="Écrivez en français..."
-            rows="6"
-            cols="50"
-            style={{width: '100%', fontFamily: 'Courier New', border: '2px solid #0000FF'}}
-            spellCheck="false"
-          />
-          <br/><br/>
-          <button onClick={saveJournal} style={{padding: '8px 20px', backgroundColor: '#00FF00', border: '3px outset', fontFamily: 'Arial Black', cursor: 'pointer', marginRight: '10px'}}>
-            💾 SAVE
-          </button>
-          <button onClick={cancel} style={{padding: '8px 20px', backgroundColor: '#FF6666', border: '3px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
-            ✖ CANCEL
-          </button>
-        </td>
-      </tr>
-    </table>
-  );
-});
+function NavBar({ currentPage, setCurrentPage, isDark, setIsDark }) {
+  const navItems = [
+    { key: 'home', label: 'Home' },
+    { key: 'flashcards', label: 'Flashcards' },
+    { key: 'all-cards', label: 'All Cards' },
+    { key: 'journals', label: 'Journals' },
+    { key: 'calendar', label: 'Calendar' },
+  ];
 
-function NavBar({ currentPage, setCurrentPage }) {
   return (
-    <center>
-      <table border="2" cellPadding="5" style={{backgroundColor: '#CCCCFF', marginTop: '20px'}}>
-        <tr>
-          <td align="center" style={{cursor: 'pointer', backgroundColor: currentPage === 'home' ? '#FFFF00' : '#CCCCFF'}} onClick={() => setCurrentPage('home')}>
-            <font face="Arial Black" size="2">🏠 HOME</font>
-          </td>
-          <td align="center" style={{cursor: 'pointer', backgroundColor: currentPage === 'flashcards' ? '#FFFF00' : '#CCCCFF'}} onClick={() => setCurrentPage('flashcards')}>
-            <font face="Arial Black" size="2">📚 FLASHCARDS</font>
-          </td>
-          <td align="center" style={{cursor: 'pointer', backgroundColor: currentPage === 'journals' ? '#FFFF00' : '#CCCCFF'}} onClick={() => setCurrentPage('journals')}>
-            <font face="Arial Black" size="2">📝 JOURNALS</font>
-          </td>
-          <td align="center" style={{cursor: 'pointer', backgroundColor: currentPage === 'calendar' ? '#FFFF00' : '#CCCCFF'}} onClick={() => setCurrentPage('calendar')}>
-            <font face="Arial Black" size="2">📅 CALENDAR</font>
-          </td>
-        </tr>
-      </table>
-    </center>
-  );
-}
-
-function HomePage({ getDueFlashcards, getStreak, setIsNewJournal, setCurrentPage }) {
-  const dueCards = getDueFlashcards();
-  const streak = getStreak();
-  
-  return (
-    <div>
-      <center>
-        <font face="Comic Sans MS" size="7" color="#FF0000">
-          <marquee behavior="alternate">✿ Bonjour! ✿</marquee>
-        </font>
-        <br/>
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Ctext x='50' y='50' font-size='60' text-anchor='middle' dominant-baseline='middle'%3E🇫🇷%3C/text%3E%3C/svg%3E" alt="French Flag"/>
-        <br/><br/>
-        
-        <table border="3" cellPadding="15" width="400" style={{backgroundColor: '#FF66FF'}}>
-          <tr>
-            <td align="center">
-              <font face="Impact" size="6" color="#FFFF00">
-                🔥 {streak} DAY{streak !== 1 ? 'S' : ''} STREAK! 🔥
-              </font>
-            </td>
-          </tr>
-        </table>
-        
-        <br/><br/>
-        
-        <table border="2" cellPadding="10" width="400" style={{backgroundColor: '#66CCFF'}}>
-          <tr>
-            <td>
-              <font face="Arial" size="4"><b>Flashcards Due Today:</b></font>
-              <br/>
-              <font face="Arial Black" size="6" color="#FF0000">{dueCards.length}</font>
-              <br/><br/>
-              <button onClick={() => setCurrentPage('flashcards')} style={{padding: '10px 30px', backgroundColor: '#00FF00', border: '4px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
-                ➤ REVIEW NOW!
+    <div style={{backgroundColor: isDark ? '#1a1a1a' : '#ffffff', borderBottom: `1px solid ${isDark ? '#333' : '#e5e5e5'}`, padding: '0 20px'}}>
+      <div style={{maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+        <div style={{display: 'flex', gap: '30px', flex: 1}}>
+          <div style={{fontSize: '24px', fontWeight: '700', color: '#ff6b6b', padding: '16px 0'}}>
+            Parlez-Vous? 🇫🇷
+          </div>
+          <div style={{display: 'flex', gap: '20px'}}>
+            {navItems.map(item => (
+              <button
+                key={item.key}
+                onClick={() => setCurrentPage(item.key)}
+                style={{
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: currentPage === item.key ? '600' : '500',
+                  color: currentPage === item.key ? '#ff6b6b' : (isDark ? '#ccc' : '#666'),
+                  padding: '16px 0',
+                  borderBottom: currentPage === item.key ? '2px solid #ff6b6b' : 'none',
+                  transition: 'all 0.2s'
+                }}
+              >
+                {item.label}
               </button>
-            </td>
-          </tr>
-        </table>
-        
-        <br/>
-        
-        <table border="2" cellPadding="10" width="400" style={{backgroundColor: '#FFCC66'}}>
-          <tr>
-            <td>
-              <font face="Arial" size="4"><b>Quick Journal Entry</b></font>
-              <br/><br/>
-              <button onClick={() => {
-                setIsNewJournal(true);
-                setCurrentPage('journals');
-              }} style={{padding: '10px 30px', backgroundColor: '#FF00FF', color: '#FFFFFF', border: '4px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
-                ✚ NEW JOURNAL
-              </button>
-            </td>
-          </tr>
-        </table>
-      </center>
+            ))}
+          </div>
+        </div>
+        <button
+          onClick={() => setIsDark(!isDark)}
+          style={{
+            backgroundColor: isDark ? '#ff6b6b' : '#f0f0f0',
+            border: 'none',
+            borderRadius: '8px',
+            padding: '8px 12px',
+            cursor: 'pointer',
+            fontSize: '18px'
+          }}
+        >
+          {isDark ? '☀️' : '🌙'}
+        </button>
+      </div>
     </div>
   );
 }
 
-function FlashcardsPage({ getDueFlashcards, flippedCards, handleCardFlip, handleCardReview, addFlashcard }) {
+function HomePage({ getDueFlashcards, getStreak, setIsNewJournal, setCurrentPage, isDark }) {
+  const dueCards = getDueFlashcards();
+  const streak = getStreak();
+  
+  return (
+    <div style={{padding: '40px 20px'}}>
+      <div style={{maxWidth: '1200px', margin: '0 auto'}}>
+        <div style={{marginBottom: '60px'}}>
+          <h1 style={{fontSize: '48px', fontWeight: '700', margin: '0 0 16px 0', color: isDark ? '#fff' : '#000'}}>
+            Welcome back!
+          </h1>
+          <p style={{fontSize: '18px', color: isDark ? '#aaa' : '#666', margin: '0'}}>
+            Keep learning and building your streak
+          </p>
+        </div>
+
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '40px'}}>
+          <div style={{backgroundColor: '#667eea', borderRadius: '16px', padding: '32px', color: 'white'}}>
+            <p style={{margin: '0 0 8px 0', fontSize: '14px', opacity: 0.9}}>Current Streak</p>
+            <p style={{margin: '0', fontSize: '48px', fontWeight: '700'}}>{streak}</p>
+            <p style={{margin: '8px 0 0 0', fontSize: '14px', opacity: 0.9}}>day{streak !== 1 ? 's' : ''} in a row</p>
+          </div>
+
+          <div style={{backgroundColor: isDark ? '#262626' : '#f8f8f8', borderRadius: '16px', padding: '32px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`}}>
+            <p style={{margin: '0 0 8px 0', fontSize: '14px', color: isDark ? '#aaa' : '#666'}}>Flashcards Due Today</p>
+            <p style={{margin: '0', fontSize: '48px', fontWeight: '700', color: '#ff6b6b'}}>{dueCards.length}</p>
+            <button
+              onClick={() => setCurrentPage('flashcards')}
+              style={{marginTop: '16px', width: '100%', padding: '12px', backgroundColor: '#ff6b6b', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}
+            >
+              Review Now
+            </button>
+          </div>
+
+          <div style={{backgroundColor: isDark ? '#262626' : '#f8f8f8', borderRadius: '16px', padding: '32px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`}}>
+            <p style={{margin: '0 0 8px 0', fontSize: '14px', color: isDark ? '#aaa' : '#666'}}>New Journal Entry</p>
+            <p style={{margin: '0 0 16px 0', fontSize: '24px', fontWeight: '700', color: isDark ? '#fff' : '#000'}}>Write in French</p>
+            <button
+              onClick={() => {
+                setIsNewJournal(true);
+                setCurrentPage('journals');
+              }}
+              style={{width: '100%', padding: '12px', backgroundColor: '#667eea', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}
+            >
+              New Entry
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FlashcardsPage({ getDueFlashcards, flippedCards, handleCardFlip, handleCardReview, addFlashcard, isDark }) {
   const dueCards = getDueFlashcards();
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newFrench, setNewFrench] = useState('');
   const [newEnglish, setNewEnglish] = useState('');
+  const [cardMode, setCardMode] = useState('both');
   
   const currentCard = dueCards[currentCardIndex];
 
   const handleReview = (quality) => {
     handleCardReview(currentCard.id, quality);
-    // Move to next card or stay if this was the last one
     if (currentCardIndex >= dueCards.length - 1) {
-      setCurrentCardIndex(0); // Reset to start
+      setCurrentCardIndex(0);
     }
-    // Don't increment - the card will be removed from dueCards after review
+  };
+
+  const nextCard = () => {
+    if (currentCardIndex < dueCards.length - 1) {
+      setCurrentCardIndex(prev => prev + 1);
+      handleCardFlip(currentCard.id);
+    }
+  };
+
+  const prevCard = () => {
+    if (currentCardIndex > 0) {
+      setCurrentCardIndex(prev => prev - 1);
+      handleCardFlip(currentCard.id);
+    }
   };
 
   const handleAddCard = () => {
@@ -155,160 +164,255 @@ function FlashcardsPage({ getDueFlashcards, flippedCards, handleCardFlip, handle
     }
   };
 
+  const getDisplaySide = () => {
+    if (cardMode === 'french') return 'french';
+    if (cardMode === 'english') return 'english';
+    return !flippedCards.has(currentCard?.id) ? 'french' : 'english';
+  };
+
   return (
-    <div>
-      <center>
-        <font face="Impact" size="6" color="#0000FF">
-          ★ FLASHCARDS OF THE DAY ★
-        </font>
-        <br/><br/>
-        
-        <button onClick={() => setShowAddForm(!showAddForm)} style={{padding: '8px 20px', backgroundColor: '#00FFFF', border: '3px outset', fontFamily: 'Arial Black', cursor: 'pointer', marginBottom: '20px'}}>
-          {showAddForm ? '✖ CANCEL' : '✚ ADD NEW CARD'}
+    <div style={{padding: '40px 20px', backgroundColor: isDark ? '#0f0f0f' : '#f9f9f9', minHeight: '100vh'}}>
+      <div style={{maxWidth: '800px', margin: '0 auto'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px'}}>
+          <h2 style={{fontSize: '32px', fontWeight: '700', margin: '0', color: isDark ? '#fff' : '#000'}}>Flashcards</h2>
+          <div style={{display: 'flex', gap: '12px'}}>
+            {['both', 'french', 'english'].map(mode => (
+              <button
+                key={mode}
+                onClick={() => setCardMode(mode)}
+                style={{
+                  padding: '8px 16px',
+                  backgroundColor: cardMode === mode ? '#ff6b6b' : (isDark ? '#262626' : '#e5e5e5'),
+                  color: cardMode === mode ? 'white' : (isDark ? '#fff' : '#000'),
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  textTransform: 'capitalize'
+                }}
+              >
+                {mode === 'both' ? 'Both' : mode === 'french' ? 'French' : 'English'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button 
+          onClick={() => setShowAddForm(!showAddForm)}
+          style={{marginBottom: '24px', padding: '12px 20px', backgroundColor: isDark ? '#262626' : '#f0f0f0', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`, borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600', color: isDark ? '#fff' : '#000'}}
+        >
+          {showAddForm ? 'Cancel' : '+ Add New Card'}
         </button>
-        
+
         {showAddForm && (
-          <div>
-            <table border="2" cellPadding="10" width="500" style={{backgroundColor: '#FFFFCC', marginBottom: '20px'}}>
-              <tr>
-                <td>
-                  <font face="Arial Black" size="3">ADD NEW FLASHCARD</font>
-                  <br/><br/>
-                  <font face="Arial" size="2">French:</font><br/>
-                  <input 
-                    type="text" 
-                    value={newFrench}
-                    onChange={(e) => setNewFrench(e.target.value)}
-                    style={{width: '90%', padding: '5px', border: '2px solid #0000FF', fontFamily: 'Arial', fontSize: '14px'}}
-                  />
-                  <br/><br/>
-                  <font face="Arial" size="2">English:</font><br/>
-                  <input 
-                    type="text" 
-                    value={newEnglish}
-                    onChange={(e) => setNewEnglish(e.target.value)}
-                    style={{width: '90%', padding: '5px', border: '2px solid #0000FF', fontFamily: 'Arial', fontSize: '14px'}}
-                  />
-                  <br/><br/>
-                  <button onClick={handleAddCard} style={{padding: '8px 20px', backgroundColor: '#00FF00', border: '3px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
-                    💾 SAVE CARD
-                  </button>
-                </td>
-              </tr>
-            </table>
+          <div style={{backgroundColor: isDark ? '#262626' : '#f8f8f8', padding: '24px', borderRadius: '12px', marginBottom: '24px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`}}>
+            <h3 style={{margin: '0 0 20px 0', fontSize: '18px', fontWeight: '600', color: isDark ? '#fff' : '#000'}}>Add New Flashcard</h3>
+            <div style={{marginBottom: '16px'}}>
+              <label style={{display: 'block', fontSize: '13px', fontWeight: '600', color: isDark ? '#aaa' : '#666', marginBottom: '8px'}}>French</label>
+              <input 
+                type="text" 
+                value={newFrench}
+                onChange={(e) => setNewFrench(e.target.value)}
+                placeholder="e.g., Au revoir"
+                style={{width: '100%', padding: '12px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`, borderRadius: '8px', boxSizing: 'border-box', backgroundColor: isDark ? '#1a1a1a' : '#fff', color: isDark ? '#fff' : '#000'}}
+              />
+            </div>
+            <div style={{marginBottom: '16px'}}>
+              <label style={{display: 'block', fontSize: '13px', fontWeight: '600', color: isDark ? '#aaa' : '#666', marginBottom: '8px'}}>English</label>
+              <input 
+                type="text" 
+                value={newEnglish}
+                onChange={(e) => setNewEnglish(e.target.value)}
+                placeholder="e.g., Goodbye"
+                style={{width: '100%', padding: '12px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`, borderRadius: '8px', boxSizing: 'border-box', backgroundColor: isDark ? '#1a1a1a' : '#fff', color: isDark ? '#fff' : '#000'}}
+              />
+            </div>
+            <button 
+              onClick={handleAddCard}
+              style={{width: '100%', padding: '12px', backgroundColor: '#ff6b6b', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}
+            >
+              Save Card
+            </button>
           </div>
         )}
-        
+
         {dueCards.length === 0 ? (
-          <table border="3" cellPadding="20" style={{backgroundColor: '#00FF00'}}>
-            <tr>
-              <td>
-                <font face="Comic Sans MS" size="5" color="#FF00FF">
-                  🎉 ALL DONE FOR TODAY! 🎉
-                </font>
-              </td>
-            </tr>
-          </table>
+          <div style={{backgroundColor: isDark ? '#262626' : '#f8f8f8', padding: '60px 32px', borderRadius: '12px', textAlign: 'center', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`}}>
+            <p style={{margin: '0', fontSize: '18px', fontWeight: '600', color: isDark ? '#fff' : '#000'}}>All done for today!</p>
+            <p style={{margin: '8px 0 0 0', fontSize: '14px', color: isDark ? '#aaa' : '#666'}}>Come back tomorrow for more</p>
+          </div>
         ) : currentCard ? (
           <div>
-            <font face="Arial Black" size="3">
-              Card {currentCardIndex + 1} of {dueCards.length}
-            </font>
-            <br/><br/>
-            <table border="3" cellPadding="15" width="500" style={{backgroundColor: '#FFCCFF'}}>
-              <tr>
-                <td align="center" onClick={() => handleCardFlip(currentCard.id)} style={{cursor: 'pointer', minHeight: '150px'}}>
-                  {!flippedCards.has(currentCard.id) ? (
-                    <div>
-                      <font face="Arial" size="2" color="#666666">FRENCH:</font>
-                      <br/>
-                      <font face="Courier New" size="6" color="#000000"><b>{currentCard.french}</b></font>
-                      <br/><br/>
-                      <font face="Arial" size="2" color="#FF0000"><i>(click to reveal)</i></font>
-                    </div>
-                  ) : (
-                    <div>
-                      <font face="Arial" size="2" color="#666666">ENGLISH:</font>
-                      <br/>
-                      <font face="Courier New" size="6" color="#0000FF"><b>{currentCard.english}</b></font>
-                    </div>
-                  )}
-                </td>
-              </tr>
-              {flippedCards.has(currentCard.id) && (
-                <tr>
-                  <td align="center">
-                    <button onClick={() => handleReview('hard')} style={{padding: '8px 15px', backgroundColor: '#FF0000', color: '#FFFFFF', border: '3px outset', fontFamily: 'Arial', cursor: 'pointer', margin: '5px'}}>
-                      HARD
-                    </button>
-                    <button onClick={() => handleReview('good')} style={{padding: '8px 15px', backgroundColor: '#FFFF00', border: '3px outset', fontFamily: 'Arial', cursor: 'pointer', margin: '5px'}}>
-                      GOOD
-                    </button>
-                    <button onClick={() => handleReview('easy')} style={{padding: '8px 15px', backgroundColor: '#00FF00', border: '3px outset', fontFamily: 'Arial', cursor: 'pointer', margin: '5px'}}>
-                      EASY
-                    </button>
-                  </td>
-                </tr>
-              )}
-            </table>
+            <p style={{fontSize: '14px', color: isDark ? '#aaa' : '#666', marginBottom: '16px'}}>Card {currentCardIndex + 1} of {dueCards.length}</p>
+            
+            <div style={{display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '24px'}}>
+              <button 
+                onClick={prevCard}
+                disabled={currentCardIndex === 0}
+                style={{
+                  padding: '12px 16px',
+                  backgroundColor: currentCardIndex > 0 ? '#ff6b6b' : 'transparent',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: currentCardIndex > 0 ? 'pointer' : 'default',
+                  fontSize: '20px',
+                  opacity: currentCardIndex > 0 ? 1 : 0,
+                  minWidth: '48px'
+                }}
+              >
+                ←
+              </button>
+
+              <div 
+                onClick={() => cardMode === 'both' && handleCardFlip(currentCard.id)}
+                style={{
+                  flex: 1,
+                  backgroundColor: isDark ? '#262626' : '#fff',
+                  border: `2px solid ${isDark ? '#333' : '#e5e5e5'}`,
+                  borderRadius: '16px',
+                  padding: '60px 32px',
+                  textAlign: 'center',
+                  cursor: cardMode === 'both' ? 'pointer' : 'default',
+                  minHeight: '240px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center'
+                }}
+              >
+                <p style={{margin: '0 0 12px 0', fontSize: '13px', color: isDark ? '#aaa' : '#999', textTransform: 'uppercase', letterSpacing: '1px'}}>
+                  {getDisplaySide() === 'french' ? 'French' : 'English'}
+                </p>
+                <p style={{margin: '0', fontSize: '36px', fontWeight: '700', color: isDark ? '#fff' : '#000'}}>
+                  {getDisplaySide() === 'french' ? currentCard.french : currentCard.english}
+                </p>
+                {cardMode === 'both' && !flippedCards.has(currentCard.id) && (
+                  <p style={{margin: '16px 0 0 0', fontSize: '12px', color: isDark ? '#666' : '#ccc'}}>tap to reveal</p>
+                )}
+              </div>
+
+              <button 
+                onClick={nextCard}
+                disabled={currentCardIndex >= dueCards.length - 1}
+                style={{
+                  padding: '12px 16px',
+                  backgroundColor: currentCardIndex < dueCards.length - 1 ? '#ff6b6b' : 'transparent',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: currentCardIndex < dueCards.length - 1 ? 'pointer' : 'default',
+                  fontSize: '20px',
+                  opacity: currentCardIndex < dueCards.length - 1 ? 1 : 0,
+                  minWidth: '48px'
+                }}
+              >
+                →
+              </button>
+            </div>
+
+            {(cardMode === 'both' && flippedCards.has(currentCard.id)) || cardMode !== 'both' ? (
+              <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px'}}>
+                <button onClick={() => handleReview('hard')} style={{padding: '12px', backgroundColor: '#ffebee', color: '#c62828', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}>
+                  Hard
+                </button>
+                <button onClick={() => handleReview('good')} style={{padding: '12px', backgroundColor: '#fff3e0', color: '#e65100', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}>
+                  Good
+                </button>
+                <button onClick={() => handleReview('easy')} style={{padding: '12px', backgroundColor: '#e8f5e9', color: '#2e7d32', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}>
+                  Easy
+                </button>
+              </div>
+            ) : null}
           </div>
         ) : null}
-      </center>
+      </div>
     </div>
   );
 }
 
-function JournalsPage({ isNewJournal, setIsNewJournal, currentJournal, setCurrentJournal, saveJournal, journals }) {
+function AllCardsPage({ flashcards, isDark }) {
   return (
-    <div>
-      <center>
-        <font face="Impact" size="6" color="#FF00FF">
-          ✎ MY JOURNAL ENTRIES ✎
-        </font>
-        <br/><br/>
-        <button onClick={() => setIsNewJournal(true)} style={{padding: '10px 20px', backgroundColor: '#00FFFF', border: '4px outset', fontFamily: 'Arial Black', cursor: 'pointer'}}>
-          ✚ NEW JOURNAL
-        </button>
-        <br/><br/>
-      </center>
-
-      {isNewJournal && (
-        <center>
-          <NewJournalForm
-            currentJournal={currentJournal}
-            setCurrentJournal={setCurrentJournal}
-            saveJournal={saveJournal}
-            cancel={() => {
-              setIsNewJournal(false);
-              setCurrentJournal('');
-            }}
-          />
-          <br/>
-        </center>
-      )}
-
-      <center>
-        {journals.map(journal => (
-          <table key={journal.id} border="2" cellPadding="10" width="500" style={{backgroundColor: '#CCFFCC', marginBottom: '15px'}}>
-            <tr>
-              <td>
-                <font face="Courier New" size="2" color="#666666">
-                  <b>📅 {journal.date}</b>
-                </font>
-                <hr style={{border: '1px dashed #000000'}}/>
-                <font face="Arial" size="3">
-                  {journal.content}
-                </font>
-              </td>
-            </tr>
-          </table>
-        ))}
-      </center>
+    <div style={{padding: '40px 20px', backgroundColor: isDark ? '#0f0f0f' : '#f9f9f9', minHeight: '100vh'}}>
+      <div style={{maxWidth: '1000px', margin: '0 auto'}}>
+        <h2 style={{fontSize: '32px', fontWeight: '700', margin: '0 0 32px 0', color: isDark ? '#fff' : '#000'}}>All Flashcards</h2>
+        
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px'}}>
+          {flashcards.map(card => (
+            <div key={card.id} style={{backgroundColor: isDark ? '#262626' : '#fff', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`, borderRadius: '12px', padding: '20px'}}>
+              <p style={{margin: '0 0 12px 0', fontSize: '13px', color: isDark ? '#aaa' : '#666'}}>French</p>
+              <p style={{margin: '0 0 20px 0', fontSize: '20px', fontWeight: '600', color: isDark ? '#fff' : '#000'}}>{card.french}</p>
+              <p style={{margin: '0 0 8px 0', fontSize: '13px', color: isDark ? '#aaa' : '#666'}}>English</p>
+              <p style={{margin: '0', fontSize: '18px', color: '#ff6b6b'}}>{card.english}</p>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-function CalendarPage({ getStreak, journals }) {
+function JournalsPage({ isNewJournal, setIsNewJournal, currentJournal, setCurrentJournal, saveJournal, journals, isDark }) {
+  const [showCount, setShowCount] = useState(6);
+
+  return (
+    <div style={{padding: '40px 20px', backgroundColor: isDark ? '#0f0f0f' : '#f9f9f9', minHeight: '100vh'}}>
+      <div style={{maxWidth: '700px', margin: '0 auto'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px'}}>
+          <h2 style={{fontSize: '32px', fontWeight: '700', margin: '0', color: isDark ? '#fff' : '#000'}}>Journal Entries</h2>
+          <button onClick={() => setIsNewJournal(true)} style={{padding: '10px 18px', backgroundColor: '#ff6b6b', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}>
+            + New
+          </button>
+        </div>
+
+        {isNewJournal && (
+          <div style={{backgroundColor: isDark ? '#262626' : '#f8f8f8', padding: '24px', borderRadius: '12px', marginBottom: '24px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`}}>
+            <h3 style={{margin: '0 0 20px 0', fontSize: '18px', fontWeight: '600', color: isDark ? '#fff' : '#000'}}>New Journal Entry</h3>
+            <textarea
+              value={currentJournal}
+              onChange={(e) => setCurrentJournal(e.target.value)}
+              placeholder="Write in French..."
+              rows="6"
+              style={{width: '100%', padding: '12px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`, borderRadius: '8px', boxSizing: 'border-box', backgroundColor: isDark ? '#1a1a1a' : '#fff', color: isDark ? '#fff' : '#000', fontFamily: 'system-ui, -apple-system, sans-serif', fontSize: '14px', resize: 'vertical'}}
+              spellCheck="false"
+            />
+            <div style={{display: 'flex', gap: '12px', marginTop: '16px'}}>
+              <button onClick={saveJournal} style={{flex: 1, padding: '12px', backgroundColor: '#ff6b6b', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}>
+                Save
+              </button>
+              <button onClick={() => {
+                setIsNewJournal(false);
+                setCurrentJournal('');
+              }} style={{flex: 1, padding: '12px', backgroundColor: isDark ? '#262626' : '#e5e5e5', color: isDark ? '#fff' : '#000', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600'}}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div>
+          {journals.slice(0, showCount).map(journal => (
+            <div key={journal.id} style={{backgroundColor: isDark ? '#262626' : '#fff', padding: '20px', marginBottom: '16px', borderRadius: '12px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`}}>
+              <p style={{margin: '0 0 12px 0', fontSize: '13px', color: isDark ? '#aaa' : '#999'}}>{journal.date}</p>
+              <p style={{margin: '0', fontSize: '15px', color: isDark ? '#fff' : '#000', lineHeight: '1.6'}}>{journal.content}</p>
+            </div>
+          ))}
+        </div>
+
+        {showCount < journals.length && (
+          <button
+            onClick={() => setShowCount(prev => prev + 6)}
+            style={{width: '100%', padding: '12px', backgroundColor: isDark ? '#262626' : '#f0f0f0', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`, borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600', color: isDark ? '#fff' : '#000'}}
+          >
+            See More
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CalendarPage({ getStreak, journals, isDark }) {
   const streak = getStreak();
   const journalDates = new Set(journals.map(j => j.date));
   const days = [];
@@ -326,124 +430,57 @@ function CalendarPage({ getStreak, journals }) {
   }
 
   return (
-    <div>
-      <center>
-        <font face="Impact" size="6" color="#FF6600">
-          ★ YOUR STREAK CALENDAR ★
-        </font>
-        <br/><br/>
-        
-        <table border="5" cellPadding="20" style={{backgroundColor: '#FF0000'}}>
-          <tr>
-            <td align="center">
-              <font face="Arial Black" size="2" color="#FFFFFF">CURRENT STREAK</font>
-              <br/>
-              <font face="Impact" size="7" color="#FFFF00">{streak}</font>
-              <br/>
-              <font face="Arial Black" size="2" color="#FFFFFF">DAYS IN A ROW! 🔥</font>
-            </td>
-          </tr>
-        </table>
-        
-        <br/><br/>
-        
-        <table border="3" cellPadding="10" style={{backgroundColor: '#FFFFFF'}}>
-          <tr>
-            <td>
-              <font face="Arial Black" size="3">📅 LAST 35 DAYS</font>
-              <br/><br/>
-              <table cellPadding="5" cellSpacing="5">
-                <tr>
-                  {days.slice(0, 7).map((day, i) => (
-                    <td key={i} align="center" style={{
-                      width: '40px',
-                      height: '40px',
-                      border: '2px solid #000000',
-                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
-                      fontFamily: 'Arial Black',
-                      fontSize: '14px'
-                    }}>
-                      {day.day}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  {days.slice(7, 14).map((day, i) => (
-                    <td key={i} align="center" style={{
-                      width: '40px',
-                      height: '40px',
-                      border: '2px solid #000000',
-                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
-                      fontFamily: 'Arial Black',
-                      fontSize: '14px'
-                    }}>
-                      {day.day}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  {days.slice(14, 21).map((day, i) => (
-                    <td key={i} align="center" style={{
-                      width: '40px',
-                      height: '40px',
-                      border: '2px solid #000000',
-                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
-                      fontFamily: 'Arial Black',
-                      fontSize: '14px'
-                    }}>
-                      {day.day}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  {days.slice(21, 28).map((day, i) => (
-                    <td key={i} align="center" style={{
-                      width: '40px',
-                      height: '40px',
-                      border: '2px solid #000000',
-                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
-                      fontFamily: 'Arial Black',
-                      fontSize: '14px'
-                    }}>
-                      {day.day}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  {days.slice(28, 35).map((day, i) => (
-                    <td key={i} align="center" style={{
-                      width: '40px',
-                      height: '40px',
-                      border: '2px solid #000000',
-                      backgroundColor: day.hasEntry ? '#00FF00' : '#CCCCCC',
-                      fontFamily: 'Arial Black',
-                      fontSize: '14px'
-                    }}>
-                      {day.day}
-                    </td>
-                  ))}
-                </tr>
-              </table>
-              <br/>
-              <table>
-                <tr>
-                  <td style={{width: '20px', height: '20px', backgroundColor: '#00FF00', border: '2px solid #000000'}}></td>
-                  <td><font face="Arial" size="2"> = Journal Entry</font></td>
-                  <td style={{width: '20px'}}></td>
-                  <td style={{width: '20px', height: '20px', backgroundColor: '#CCCCCC', border: '2px solid #000000'}}></td>
-                  <td><font face="Arial" size="2"> = No Entry</font></td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-      </center>
+    <div style={{padding: '40px 20px', backgroundColor: isDark ? '#0f0f0f' : '#f9f9f9', minHeight: '100vh'}}>
+      <div style={{maxWidth: '700px', margin: '0 auto'}}>
+        <h2 style={{fontSize: '32px', fontWeight: '700', margin: '0 0 32px 0', color: isDark ? '#fff' : '#000'}}>Your Streak</h2>
+
+        <div style={{backgroundColor: '#ff6b6b', borderRadius: '16px', padding: '40px', color: 'white', textAlign: 'center', marginBottom: '40px'}}>
+          <p style={{margin: '0 0 12px 0', fontSize: '14px', opacity: 0.9}}>Current Streak</p>
+          <p style={{margin: '0', fontSize: '56px', fontWeight: '700'}}>{streak}</p>
+          <p style={{margin: '12px 0 0 0', fontSize: '14px', opacity: 0.9}}>day{streak !== 1 ? 's' : ''} in a row</p>
+        </div>
+
+        <div style={{backgroundColor: isDark ? '#262626' : '#fff', padding: '32px', borderRadius: '16px', border: `1px solid ${isDark ? '#333' : '#e5e5e5'}`}}>
+          <h3 style={{margin: '0 0 24px 0', fontSize: '18px', fontWeight: '600', color: isDark ? '#fff' : '#000'}}>Last 35 Days</h3>
+          <div style={{display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '8px', marginBottom: '24px'}}>
+            {days.map((day, i) => (
+              <div 
+                key={i} 
+                style={{
+                  aspectRatio: '1',
+                  borderRadius: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  backgroundColor: day.hasEntry ? '#ff6b6b' : (isDark ? '#1a1a1a' : '#f0f0f0'),
+                  color: day.hasEntry ? 'white' : (isDark ? '#666' : '#bbb')
+                }}
+              >
+                {day.day}
+              </div>
+            ))}
+          </div>
+          <div style={{display: 'flex', gap: '16px', fontSize: '13px', color: isDark ? '#aaa' : '#666'}}>
+            <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+              <div style={{width: '16px', height: '16px', backgroundColor: '#ff6b6b', borderRadius: '4px'}}></div>
+              <span>Journal entry</span>
+            </div>
+            <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+              <div style={{width: '16px', height: '16px', backgroundColor: isDark ? '#1a1a1a' : '#f0f0f0', borderRadius: '4px'}}></div>
+              <span>No entry</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function FrenchLearningApp() {
   const [currentPage, setCurrentPage] = useState('home');
+  const [isDark, setIsDark] = useState(false);
   const [flashcards, setFlashcards] = useState(() => {
     const saved = localStorage.getItem('flashcards');
     return saved ? JSON.parse(saved) : initialFlashcards;
@@ -453,6 +490,9 @@ export default function FrenchLearningApp() {
     return saved ? JSON.parse(saved) : [
       { id: 1, date: '2025-10-03', content: "Aujourd'hui, j'ai appris des nouveaux mots. C'était intéressant!" },
       { id: 2, date: '2025-10-04', content: "Je pratique le français chaque jour. C'est difficile mais amusant." },
+      { id: 3, date: '2025-10-05', content: "Les conjugaisons sont compliquées, mais je comprends mieux maintenant." },
+      { id: 4, date: '2025-10-06', content: "J'ai parlé français avec un ami aujourd'hui. C'était génial!" },
+      { id: 5, date: '2025-10-07', content: "Les vocabulaire s'améliore chaque jour. Je suis très motivé!" },
     ];
   });
   const [flippedCards, setFlippedCards] = useState(new Set());
@@ -535,10 +575,8 @@ export default function FrenchLearningApp() {
   };
 
   return (
-    <div style={{backgroundColor: '#FFCCFF', minHeight: '100vh', padding: '20px', fontFamily: 'Arial'}}>
-      <center>
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='20'%3E%3Crect width='100%25' height='20' fill='%23FF00FF'/%3E%3C/svg%3E" alt="line" width="100%" height="20"/>
-      </center>
+    <div style={{backgroundColor: isDark ? '#0f0f0f' : '#ffffff', minHeight: '100vh', fontFamily: 'system-ui, -apple-system, sans-serif'}}>
+      <NavBar currentPage={currentPage} setCurrentPage={setCurrentPage} isDark={isDark} setIsDark={setIsDark} />
       
       {currentPage === 'home' && (
         <HomePage
@@ -546,6 +584,7 @@ export default function FrenchLearningApp() {
           getStreak={getStreak}
           setIsNewJournal={setIsNewJournal}
           setCurrentPage={setCurrentPage}
+          isDark={isDark}
         />
       )}
       {currentPage === 'flashcards' && (
@@ -554,6 +593,14 @@ export default function FrenchLearningApp() {
           flippedCards={flippedCards}
           handleCardFlip={handleCardFlip}
           handleCardReview={handleCardReview}
+          addFlashcard={addFlashcard}
+          isDark={isDark}
+        />
+      )}
+      {currentPage === 'all-cards' && (
+        <AllCardsPage
+          flashcards={flashcards}
+          isDark={isDark}
         />
       )}
       {currentPage === 'journals' && (
@@ -564,21 +611,12 @@ export default function FrenchLearningApp() {
           setCurrentJournal={setCurrentJournal}
           saveJournal={saveJournal}
           journals={journals}
+          isDark={isDark}
         />
       )}
       {currentPage === 'calendar' && (
-        <CalendarPage getStreak={getStreak} journals={journals} />
+        <CalendarPage getStreak={getStreak} journals={journals} isDark={isDark} />
       )}
-      
-      <br/><br/>
-      <NavBar currentPage={currentPage} setCurrentPage={setCurrentPage} />
-      
-      <br/>
-      <center>
-        <font face="Comic Sans MS" size="2" color="#0000FF">
-          <marquee>⭐ Keep learning French! ⭐ Vous êtes incroyable! ⭐</marquee>
-        </font>
-      </center>
     </div>
   );
 }
